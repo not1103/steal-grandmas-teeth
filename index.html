@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<script>
+(() => { // goes first in the page, before the engine
+  // 1. a hum nobody can hear while the one who opened the room looks at another tab: a page that makes sound is not slowed down
+  let hum = null;
+  document.addEventListener('visibilitychange', () => { try {
+    if (document.hidden && window.HOSTING && !hum) { hum = new AudioContext(); const o = hum.createOscillator(), g = hum.createGain(); g.gain.value = 0.0005; o.frequency.value = 60; o.connect(g); g.connect(hum.destination); o.start(); }
+    if (!document.hidden && hum) { hum.close(); hum = null; }
+  } catch (e) {} });
+  // 2. closing the page says goodbye, so nobody waits for somebody who is not coming back
+  const WS = window.WebSocket, open = new Set();
+  window.WebSocket = class extends WS { constructor(...a) { super(...a); open.add(this); this.addEventListener('close', () => open.delete(this)); } };
+  window.addEventListener('pagehide', (e) => { if (!e.persisted) for (const s of open) try { if (s.readyState === 1) s.send('bye'); s.close(4010, 'bye'); } catch (x) {} });
+})();
+</script>
+<title>偷阿婆棚牙 Steal Grandma's Teeth</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="你係一粒點心，趁阿婆唔為意偷佢棚牙。免費試玩，撳開就玩。">
+<meta property="og:title" content="偷阿婆棚牙 Steal Grandma's Teeth">
+<meta property="og:description" content="你係一粒點心，趁阿婆唔為意偷佢棚牙。免費試玩，撳開就玩。">
+<meta property="og:type" content="website"><meta property="og:url" content="https://not1103.github.io/steal-grandmas-teeth/"><meta property="og:image" content="https://not1103.github.io/steal-grandmas-teeth/thumb.jpg">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<style>
+html, body { margin: 0; height: 100%; background: #3a1420; overflow: hidden; touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
+body { font-family: ui-rounded, "SF Pro Rounded", "PingFang HK", "Hiragino Maru Gothic ProN", "Microsoft JhengHei", "Noto Sans HK", sans-serif; color: #4a2418; }
+#canvas { display: block; position: absolute; inset: 0; outline: none; }
+#front { position: absolute; inset: 0; display: grid; place-items: center; background: #3a1420 url("front.jpg") center / cover no-repeat; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); box-sizing: border-box; }
+#card { background: #fff3da; border: 5px solid #4a2418; border-radius: 22px; box-shadow: 0 8px 0 rgba(30, 10, 20, .4); padding: 20px 28px; width: min(430px, 100%); box-sizing: border-box; text-align: center; }
+h1 { margin: 0; font-size: 34px; line-height: 1.15; } h1 span { color: #d8436f; }
+.en { margin: 2px 0 14px; font-size: 15px; font-weight: 700; color: #8a5a3a; }
+#go { font: inherit; font-size: 26px; font-weight: 800; color: #4a2418; background: #ffc93c; border: 4px solid #4a2418; border-radius: 16px; box-shadow: 0 6px 0 rgba(30, 10, 20, .35); padding: 10px 20px; width: 100%; cursor: pointer; }
+#go:hover { background: #ffd968; } #go:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(30, 10, 20, .35); } #go:focus-visible { outline: 5px solid #e4493c; outline-offset: 3px; }
+#bar { margin-top: 12px; height: 26px; border: 4px solid #4a2418; border-radius: 14px; background: #e8d3ae; overflow: hidden; display: none; } #fill { height: 100%; width: 0; background: #ffc93c; }
+.note { margin: 12px 0 0; font-size: 15px; line-height: 1.5; } #msg { font-weight: 700; } .bad { color: #b3261e; }
+#ask { display: none; position: absolute; inset: 0; z-index: 2; place-items: center; background: rgba(58, 20, 32, .72); padding: 16px; } #ask.on { display: grid; }
+#slip { background: #fff3da; border: 5px solid #4a2418; border-radius: 22px; padding: 20px 24px; width: min(520px, 100%); box-sizing: border-box; font-size: 19px; font-weight: 700; }
+#more { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; font: inherit; font-weight: 400; font-size: 17px; line-height: 1.5; color: #4a2418; background: #fff; border: 3px solid #4a2418; border-radius: 12px; padding: 10px; resize: none; user-select: text; -webkit-user-select: text; }
+#slip button { font: inherit; font-size: 20px; font-weight: 800; color: #4a2418; border: 4px solid #4a2418; border-radius: 14px; padding: 8px 22px; margin: 12px 10px 0 0; cursor: pointer; background: #fff3da; } #slip #copy { background: #ffc93c; } #slip button:focus-visible, #more:focus-visible { outline: 4px solid #e4493c; outline-offset: 2px; }
+#turn { display: none; position: absolute; inset: 0; z-index: 3; place-items: center; background: rgba(58, 20, 32, .94); color: #fff3da; font-size: 24px; font-weight: 800; text-align: center; line-height: 1.5; padding: 24px; }
+@media (orientation: portrait) and (pointer: coarse) { #turn { display: grid; } }
+@media (min-width: 900px) { #front { justify-items: start; padding-left: 5vw; } }
+@media (max-height: 420px) { h1 { font-size: 26px; } #card { padding: 12px 20px; } .en { margin-bottom: 8px; } .note { margin-top: 8px; font-size: 13px; } }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="front"><div id="card">
+<h1>偷阿婆<span>棚牙！</span></h1><p class="en">Steal Grandma's Teeth</p>
+<button id="go" type="button">開始玩 PLAY</button><div id="bar" role="progressbar" aria-label="Loading"><div id="fill"></div></div>
+<p class="note" id="msg" aria-live="polite">約 34 MB，第一次要等一陣　About 34 MB</p>
+<p class="note">電腦玩最好，電話都玩到。<br>Best on a computer. Phones work too.</p>
+</div></div>
+<div id="ask"><div id="slip"><label for="more" id="askt"></label><textarea id="more" rows="4"></textarea><p class="note" id="askn" aria-live="polite"></p><button id="copy" type="button"></button><button id="shut" type="button"></button></div></div>
+<div id="turn"><div>打橫部電話嚟玩<br>Turn your phone sideways</div></div>
+<script>
+const ENGINE = [["d/engine.473264cbf9.0.bin", 4194304], ["d/engine.473264cbf9.1.bin", 4194304], ["d/engine.473264cbf9.2.bin", 1131254]], MODELS = [["d/models.ca5fc16beb.0.bin", 4194304], ["d/models.ca5fc16beb.1.bin", 4194304], ["d/models.ca5fc16beb.2.bin", 4194304], ["d/models.ca5fc16beb.3.bin", 4194304], ["d/models.ca5fc16beb.4.bin", 4194304], ["d/models.ca5fc16beb.5.bin", 3303545]], plain = window.fetch.bind(window); let engineZip = null;
+const unzip = (b) => new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'));
+async function take(list, step) { // pieces one after another; each gets five tries, and a line that goes silent for 20 seconds counts as a failed try
+  const all = list.reduce((n, f) => n + f[1], 0), out = new Uint8Array(all); let base = 0;
+  for (const [name, size] of list) {
+    for (let go = 1; ; go++) {
+      const stop = new AbortController(); let dog = setTimeout(() => stop.abort(), 20000), at = 0;
+      try {
+        const res = await plain(name, { signal: stop.signal }); if (!res.ok) throw new Error(name + ' ' + res.status); const read = res.body.getReader();
+        for (;;) { const { done, value } = await read.read(); if (done) break; clearTimeout(dog); dog = setTimeout(() => stop.abort(), 20000); if (at + value.length > size) throw new Error(name + ' too long'); out.set(value, base + at); at += value.length; step((base + at) / all); }
+        if (at !== size) throw new Error(name + ' cut short'); break;
+      } catch (e) { if (go === 5) throw e; await new Promise((r) => setTimeout(r, 800 * go)); } finally { clearTimeout(dog); }
+    }
+    base += size;
+  }
+  return out;
+}
+window.fetch = (u, o) => engineZip && String((u && u.url) || u).split('?')[0].endsWith('index.wasm') ? Promise.resolve(new Response(unzip(engineZip), { headers: { 'Content-Type': 'application/wasm' } })) : plain(u, o);
+</script>
+<script src="index.js"></script>
+<script>
+const CFG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":24740632,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const $ = (i) => document.getElementById(i);
+function say(t, bad) { $('msg').textContent = t; $('msg').classList.toggle('bad', !!bad); }
+function fail(e) { console.error(e); $('front').style.display = 'grid'; $('bar').style.display = 'none'; $('go').style.display = ''; $('go').textContent = '再試 TRY AGAIN'; $('go').onclick = () => location.reload(); say('開唔到。試下重新整理，或者換 Chrome。 It did not start. Try again, or use Chrome.', true); }
+// The models, sounds and pictures travel as text (base64) next to the page; put them back together while they arrive.
+const PACK = 24740632;
+async function models(progress) {
+  return await new Response(unzip(await take(MODELS, progress))).arrayBuffer().then((out) => { if (out.byteLength !== PACK) throw new Error('models cut short: ' + out.byteLength); return out; });
+}
+// The game hands over the tester's answers; they may add a few words, then copy everything in one tap.
+window.teethNote = (text, more, lang) => {
+  const zh = lang === 'zh', cut = text.indexOf(more); $('askt').textContent = zh ? '仲有冇嘢想講？邊度悶、邊度笑，寫低就得' : 'Anything else? What was dull, what made you laugh?';
+  $('askn').textContent = zh ? '抄低之後，貼返俾傳連結俾你嗰個人。' : 'Copy it, then paste it to the person who sent you the link.'; $('copy').textContent = zh ? '抄低' : 'Copy'; $('shut').textContent = zh ? '返去' : 'Back';
+  $('ask').classList.add('on'); $('more').focus();
+  $('copy').onclick = async () => {
+    const said = $('more').value.trim(), all = cut < 0 ? text + '\n' + said : text.slice(0, cut + more.length) + (said || '-') + text.slice(cut + more.length); let ok = false;
+    try { await navigator.clipboard.writeText(all); ok = true; } catch (e) { const t = document.createElement('textarea'); t.value = all; $('slip').append(t); t.select(); try { ok = document.execCommand('copy'); } catch (_) {} t.remove(); }
+    if (!ok) { $('more').value = all; $('more').select(); }
+    $('askn').textContent = ok ? (zh ? '抄好喇！去 WhatsApp 貼返俾佢就得。' : 'Copied! Now paste it into your chat.') : (zh ? '自動抄唔到。請全選上面啲字，再撳複製。' : 'Could not copy by itself. Select the text above and copy it.');
+  };
+  $('shut').onclick = () => { $('ask').classList.remove('on'); $('canvas').focus(); };
+};
+// Inviting friends: the browser only lets a real tap copy or share, so the page asks for that tap.
+window.teethInvite = (text, code, lang) => {
+  const zh = lang === 'zh', can = !!navigator.share && matchMedia('(pointer: coarse)').matches; $('askt').textContent = (zh ? '房號 ' : 'Room ') + code.split('').join(' '); $('more').value = text; $('askn').textContent = zh ? '將呢段字傳俾朋友，佢撳連結就入到嚟。' : 'Send this to your friends. The link brings them straight in.';
+  $('copy').textContent = can ? (zh ? '傳俾朋友' : 'Share') : (zh ? '抄低' : 'Copy'); $('shut').textContent = zh ? '返去' : 'Back'; $('ask').classList.add('on');
+  $('copy').onclick = async () => {
+    if (can) { try { await navigator.share({ text }); $('shut').onclick(); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    let ok = false; try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { $('more').select(); try { ok = document.execCommand('copy'); } catch (_) {} }
+    $('askn').textContent = ok ? (zh ? '抄好喇！去 WhatsApp 貼俾朋友就得。' : 'Copied! Paste it to your friends.') : (zh ? '自動抄唔到。請全選上面啲字，再撳複製。' : 'Could not copy by itself. Select the text above and copy it.');
+  };
+  $('shut').onclick = () => { $('ask').classList.remove('on'); $('more').value = ''; $('canvas').focus(); };
+};
+// Browsers stop drawing a page nobody looks at. The host must keep going while they send the link, so a small helper keeps time.
+(() => {
+  let todo = new Map(), n = 0, seen = performance.now(); const real = window.requestAnimationFrame.bind(window);
+  const run = () => { const now = todo; todo = new Map(); const t = performance.now(); for (const f of now.values()) f(t); };
+  window.requestAnimationFrame = (f) => { const id = ++n; todo.set(id, f); real(() => { seen = performance.now(); if (todo.has(id)) run(); }); return id; };
+  window.cancelAnimationFrame = (id) => todo.delete(id);
+  try { const beat = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 33)']))); beat.onmessage = () => { if (document.hidden || performance.now() - seen > 150) run(); }; } catch (e) { console.warn('no helper', e); }
+})();
+let loading = null, want = false, game = null;
+function load() { // engine and data together; on a computer this starts by itself, on a phone after the tap
+  if (loading) return loading;
+  const part = { engine: 0, data: 0 }, big = 9519862; $('bar').style.display = 'block';
+  const show = () => { $('fill').style.width = (Math.min(1, (part.engine * big + part.data * 24275065) / (big + 24275065)) * 100).toFixed(0) + '%'; };
+  game = new Engine(Object.assign({}, CFG, {  }));
+  loading = Promise.all([take(ENGINE, (k) => { part.engine = k; show(); }).then((z) => { engineZip = z; return game.init(CFG.executable); }), models((k) => { part.data = k; show(); })]).then(([, buf]) => game.preloadFile(buf, 'index.pck'))
+    .then(() => { part.engine = part.data = 1; show(); if (!want) { $('bar').style.display = 'none'; say('準備好喇，撳得　Ready!'); } });
+  loading.catch(fail); return loading;
+}
+function begin() { want = true; $('go').style.display = 'none'; $('bar').style.display = 'block'; say('準備緊點心… Steaming…'); load().then(() => game.start({ args: ['--main-pack', 'index.pck'].concat(room ? ['--', 'connect=' + room] : []) })).then(() => { $('front').style.display = 'none'; $('canvas').focus(); }, fail); }
+$('go').onclick = begin;
+const miss = Engine.getMissingFeatures({ threads: false });
+if (miss.length || !('DecompressionStream' in window)) { $('go').style.display = 'none'; say('呢個瀏覽器太舊，請用新版 Chrome、Edge 或 Safari。 This browser is too old for the game.', true); }
+else if (matchMedia('(pointer: fine)').matches) load();
+
+const inv = /^#([BCDFGHJKMNPQRSTVWXYZ]{5})$/i.exec(location.hash); let room = inv && window.RELAY ? inv[1].toUpperCase() : '';
+if (room) { $('go').textContent = '入房 ' + room + ' JOIN'; }
+
+addEventListener('keydown', (e) => { if (e.target !== $('more') && !$('ask').classList.contains('on') && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key) && $('front').style.display === 'none') e.preventDefault(); });
+</script>
+</body>
+</html>
+
