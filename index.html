@@ -60,13 +60,13 @@ h1 { margin: 0; font-size: 34px; line-height: 1.15; } h1 span { color: #d8436f; 
 <div id="front"><div id="card">
 <h1>偷阿婆<span>棚牙！</span></h1><p class="en">Steal Grandma's Teeth</p>
 <button id="go" type="button">開始玩 PLAY</button><div id="bar" role="progressbar" aria-label="Loading"><div id="fill"></div></div>
-<p class="note" id="msg" aria-live="polite">約 34 MB，第一次要等一陣　About 34 MB</p>
+<p class="note" id="msg" aria-live="polite">約 35 MB，第一次要等一陣　About 35 MB</p>
 <p class="note" id="where">電腦玩最好，電話都玩到。<br>Best on a computer. Phones work too.</p>
 </div></div>
 <div id="ask"><div id="slip"><label for="more" id="askt"></label><textarea id="more" rows="4"></textarea><p class="note" id="askn" aria-live="polite"></p><button id="copy" type="button"></button><button id="shut" type="button"></button></div></div>
 <div id="turn">打橫部電話嚟玩<br>Turn your phone sideways</div><div id="edge"></div>
 <script>
-const ENGINE = [["d/engine.473264cbf9.0.bin", 4194304], ["d/engine.473264cbf9.1.bin", 4194304], ["d/engine.473264cbf9.2.bin", 1131254]], MODELS = [["d/models.d436eed8a1.0.bin", 4194304], ["d/models.d436eed8a1.1.bin", 4194304], ["d/models.d436eed8a1.2.bin", 4194304], ["d/models.d436eed8a1.3.bin", 4194304], ["d/models.d436eed8a1.4.bin", 4194304], ["d/models.d436eed8a1.5.bin", 3312482]], plain = window.fetch.bind(window); let engineZip = null;
+const ENGINE = [["d/engine.473264cbf9.0.bin", 4194304], ["d/engine.473264cbf9.1.bin", 4194304], ["d/engine.473264cbf9.2.bin", 1131254]], MODELS = [["d/models.eb576d5d2e.0.bin", 4194304], ["d/models.eb576d5d2e.1.bin", 4194304], ["d/models.eb576d5d2e.2.bin", 4194304], ["d/models.eb576d5d2e.3.bin", 4194304], ["d/models.eb576d5d2e.4.bin", 4194304], ["d/models.eb576d5d2e.5.bin", 4194304], ["d/models.eb576d5d2e.6.bin", 352085]], plain = window.fetch.bind(window); let engineZip = null;
 const unzip = (b) => new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'));
 async function take(list, step) { // pieces one after another; each gets five tries, and a line that goes silent for 20 seconds counts as a failed try
   const all = list.reduce((n, f) => n + f[1], 0), out = new Uint8Array(all); let base = 0;
@@ -87,12 +87,12 @@ window.fetch = (u, o) => engineZip && String((u && u.url) || u).split('?')[0].en
 </script>
 <script src="index.js?v=4eb2d769"></script>
 <script>
-const CFG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":24751192,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const CFG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":25992248,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const $ = (i) => document.getElementById(i);
 function say(t, bad) { $('msg').textContent = t; $('msg').classList.toggle('bad', !!bad); }
 function fail(e) { console.error(e); $('front').style.display = 'grid'; $('bar').style.display = 'none'; $('go').style.display = ''; $('go').textContent = '再試 TRY AGAIN'; $('go').onclick = () => location.reload(); say('開唔到。試下重新整理，或者換 Chrome。 It did not start. Try again, or use Chrome.', true); }
 // The models, sounds and pictures travel as text (base64) next to the page; put them back together while they arrive.
-const PACK = 24751192;
+const PACK = 25992248;
 async function models(progress) {
   return await new Response(unzip(await take(MODELS, progress))).arrayBuffer().then((out) => { if (out.byteLength !== PACK) throw new Error('models cut short: ' + out.byteLength); return out; });
 }
@@ -132,7 +132,7 @@ let loading = null, want = false, game = null;
 function load() { // engine and data together; on a computer this starts by itself, on a phone after the tap
   if (loading) return loading;
   const part = { engine: 0, data: 0 }, big = 9519862; $('bar').style.display = 'block';
-  const show = () => { $('fill').style.width = (Math.min(1, (part.engine * big + part.data * 24284002) / (big + 24284002)) * 100).toFixed(0) + '%'; };
+  const show = () => { $('fill').style.width = (Math.min(1, (part.engine * big + part.data * 25517909) / (big + 25517909)) * 100).toFixed(0) + '%'; };
   game = new Engine(Object.assign({}, CFG, {  }));
   loading = Promise.all([take(ENGINE, (k) => { part.engine = k; show(); }).then((z) => { engineZip = z; return game.init(CFG.executable); }), models((k) => { part.data = k; show(); })]).then(([, buf]) => game.preloadFile(buf, 'index.pck'))
     .then(() => { part.engine = part.data = 1; show(); if (!want) { $('bar').style.display = 'none'; say('準備好喇，撳得　Ready!'); } });
