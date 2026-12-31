@@ -12,6 +12,13 @@
   // 2. closing the page says goodbye, so nobody waits for somebody who is not coming back
   const WS = window.WebSocket, open = new Set();
   window.WebSocket = class extends WS { constructor(...a) { super(...a); open.add(this); this.addEventListener('close', () => open.delete(this)); } };
+  // 3. the engine asks the graphics chip the same small question for every picture and then waits for the answer; remember it instead
+  const G = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype;
+  if (G) { const on = G.enable, off = G.disable, get = G.getParameter; G.enable = function (c) { if (c === 3089) this.cut = true; on.call(this, c); }; G.disable = function (c) { if (c === 3089) this.cut = false; off.call(this, c); }; G.getParameter = function (p) { return p === 3089 ? !!this.cut : get.call(this, p); }; }
+  // 4. a phone in the hand: finer dots than the eye can see are not drawn, and an upright phone gets the picture lying down, so it works with the turning lock on
+  const phone = window.teethTouch = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine) and (min-width: 1100px)').matches; window.teethDpr = phone ? 2 : 9;
+  window.teethTilt = false; window.teethSize = () => { const w = innerWidth, h = innerHeight; window.teethTilt = phone && h > w; document.documentElement.classList.toggle('tilt', window.teethTilt); return window.teethTilt ? [h, w] : [w, h]; };
+  window.teethPhone = () => { const [, h] = window.teethSize(), p = getComputedStyle(document.getElementById('edge')), n = (k) => parseFloat(p[k]) || 0, t = n('paddingTop'), r = n('paddingRight'), b = n('paddingBottom'), l = n('paddingLeft'); return (window.teethTilt ? [h, t, r, b, l] : [h, l, t, r, b]).join(','); };
   window.addEventListener('pagehide', (e) => { if (!e.persisted) for (const s of open) try { if (s.readyState === 1) s.send('bye'); s.close(4010, 'bye'); } catch (x) {} });
 })();
 </script>
@@ -39,8 +46,11 @@ h1 { margin: 0; font-size: 34px; line-height: 1.15; } h1 span { color: #d8436f; 
 #slip { background: #fff3da; border: 5px solid #4a2418; border-radius: 22px; padding: 20px 24px; width: min(520px, 100%); box-sizing: border-box; font-size: 19px; font-weight: 700; }
 #more { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; font: inherit; font-weight: 400; font-size: 17px; line-height: 1.5; color: #4a2418; background: #fff; border: 3px solid #4a2418; border-radius: 12px; padding: 10px; resize: none; user-select: text; -webkit-user-select: text; }
 #slip button { font: inherit; font-size: 20px; font-weight: 800; color: #4a2418; border: 4px solid #4a2418; border-radius: 14px; padding: 8px 22px; margin: 12px 10px 0 0; cursor: pointer; background: #fff3da; } #slip #copy { background: #ffc93c; } #slip button:focus-visible, #more:focus-visible { outline: 4px solid #e4493c; outline-offset: 2px; }
-#turn { display: none; position: absolute; inset: 0; z-index: 3; place-items: center; background: rgba(58, 20, 32, .94); color: #fff3da; font-size: 24px; font-weight: 800; text-align: center; line-height: 1.5; padding: 24px; }
-@media (orientation: portrait) and (pointer: coarse) { #turn { display: grid; } }
+#edge { position: absolute; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+#turn { display: none; position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(90deg); pointer-events: none; background: #fff3da; border: 5px solid #4a2418; border-radius: 22px; font-size: 24px; font-weight: 800; text-align: center; line-height: 1.4; padding: 14px 26px; white-space: nowrap; }
+.tilt #turn.on { display: block; }
+.tilt #canvas { inset: auto !important; top: 0 !important; left: 0 !important; transform-origin: 0 0; transform: translateX(100vw) rotate(90deg); }
+.tilt #canvas { transform: translateX(var(--w, 100vw)) rotate(90deg); }
 @media (min-width: 900px) { #front { justify-items: start; padding-left: 5vw; } }
 @media (max-height: 420px) { h1 { font-size: 26px; } #card { padding: 12px 20px; } .en { margin-bottom: 8px; } .note { margin-top: 8px; font-size: 13px; } }
 </style>
@@ -51,12 +61,12 @@ h1 { margin: 0; font-size: 34px; line-height: 1.15; } h1 span { color: #d8436f; 
 <h1>偷阿婆<span>棚牙！</span></h1><p class="en">Steal Grandma's Teeth</p>
 <button id="go" type="button">開始玩 PLAY</button><div id="bar" role="progressbar" aria-label="Loading"><div id="fill"></div></div>
 <p class="note" id="msg" aria-live="polite">約 34 MB，第一次要等一陣　About 34 MB</p>
-<p class="note">電腦玩最好，電話都玩到。<br>Best on a computer. Phones work too.</p>
+<p class="note" id="where">電腦玩最好，電話都玩到。<br>Best on a computer. Phones work too.</p>
 </div></div>
 <div id="ask"><div id="slip"><label for="more" id="askt"></label><textarea id="more" rows="4"></textarea><p class="note" id="askn" aria-live="polite"></p><button id="copy" type="button"></button><button id="shut" type="button"></button></div></div>
-<div id="turn"><div>打橫部電話嚟玩<br>Turn your phone sideways</div></div>
+<div id="turn">打橫部電話嚟玩<br>Turn your phone sideways</div><div id="edge"></div>
 <script>
-const ENGINE = [["d/engine.473264cbf9.0.bin", 4194304], ["d/engine.473264cbf9.1.bin", 4194304], ["d/engine.473264cbf9.2.bin", 1131254]], MODELS = [["d/models.ca5fc16beb.0.bin", 4194304], ["d/models.ca5fc16beb.1.bin", 4194304], ["d/models.ca5fc16beb.2.bin", 4194304], ["d/models.ca5fc16beb.3.bin", 4194304], ["d/models.ca5fc16beb.4.bin", 4194304], ["d/models.ca5fc16beb.5.bin", 3303545]], plain = window.fetch.bind(window); let engineZip = null;
+const ENGINE = [["d/engine.473264cbf9.0.bin", 4194304], ["d/engine.473264cbf9.1.bin", 4194304], ["d/engine.473264cbf9.2.bin", 1131254]], MODELS = [["d/models.d436eed8a1.0.bin", 4194304], ["d/models.d436eed8a1.1.bin", 4194304], ["d/models.d436eed8a1.2.bin", 4194304], ["d/models.d436eed8a1.3.bin", 4194304], ["d/models.d436eed8a1.4.bin", 4194304], ["d/models.d436eed8a1.5.bin", 3312482]], plain = window.fetch.bind(window); let engineZip = null;
 const unzip = (b) => new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'));
 async function take(list, step) { // pieces one after another; each gets five tries, and a line that goes silent for 20 seconds counts as a failed try
   const all = list.reduce((n, f) => n + f[1], 0), out = new Uint8Array(all); let base = 0;
@@ -75,14 +85,14 @@ async function take(list, step) { // pieces one after another; each gets five tr
 }
 window.fetch = (u, o) => engineZip && String((u && u.url) || u).split('?')[0].endsWith('index.wasm') ? Promise.resolve(new Response(unzip(engineZip), { headers: { 'Content-Type': 'application/wasm' } })) : plain(u, o);
 </script>
-<script src="index.js"></script>
+<script src="index.js?v=4eb2d769"></script>
 <script>
-const CFG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":24740632,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const CFG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":24751192,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const $ = (i) => document.getElementById(i);
 function say(t, bad) { $('msg').textContent = t; $('msg').classList.toggle('bad', !!bad); }
 function fail(e) { console.error(e); $('front').style.display = 'grid'; $('bar').style.display = 'none'; $('go').style.display = ''; $('go').textContent = '再試 TRY AGAIN'; $('go').onclick = () => location.reload(); say('開唔到。試下重新整理，或者換 Chrome。 It did not start. Try again, or use Chrome.', true); }
 // The models, sounds and pictures travel as text (base64) next to the page; put them back together while they arrive.
-const PACK = 24740632;
+const PACK = 24751192;
 async function models(progress) {
   return await new Response(unzip(await take(MODELS, progress))).arrayBuffer().then((out) => { if (out.byteLength !== PACK) throw new Error('models cut short: ' + out.byteLength); return out; });
 }
@@ -122,13 +132,20 @@ let loading = null, want = false, game = null;
 function load() { // engine and data together; on a computer this starts by itself, on a phone after the tap
   if (loading) return loading;
   const part = { engine: 0, data: 0 }, big = 9519862; $('bar').style.display = 'block';
-  const show = () => { $('fill').style.width = (Math.min(1, (part.engine * big + part.data * 24275065) / (big + 24275065)) * 100).toFixed(0) + '%'; };
+  const show = () => { $('fill').style.width = (Math.min(1, (part.engine * big + part.data * 24284002) / (big + 24284002)) * 100).toFixed(0) + '%'; };
   game = new Engine(Object.assign({}, CFG, {  }));
   loading = Promise.all([take(ENGINE, (k) => { part.engine = k; show(); }).then((z) => { engineZip = z; return game.init(CFG.executable); }), models((k) => { part.data = k; show(); })]).then(([, buf]) => game.preloadFile(buf, 'index.pck'))
     .then(() => { part.engine = part.data = 1; show(); if (!want) { $('bar').style.display = 'none'; say('準備好喇，撳得　Ready!'); } });
   loading.catch(fail); return loading;
 }
-function begin() { want = true; $('go').style.display = 'none'; $('bar').style.display = 'block'; say('準備緊點心… Steaming…'); load().then(() => game.start({ args: ['--main-pack', 'index.pck'].concat(room ? ['--', 'connect=' + room] : []) })).then(() => { $('front').style.display = 'none'; $('canvas').focus(); }, fail); }
+let opened = false;
+window.teethHas = '1'; window.teethReady = () => { if (opened) return; opened = true; $('front').style.display = 'none'; $('canvas').focus(); if (window.teethTilt) { $('turn').classList.add('on'); setTimeout(() => $('turn').classList.remove('on'), 3500); } };
+if (window.teethTouch) { $('where').innerHTML = '打橫部電話最好玩。覺得慢就閂咗其他 App 先。<br>Best held sideways.'; const lay = () => document.documentElement.style.setProperty('--w', innerWidth + 'px'); lay(); addEventListener('resize', lay); }
+function wide() { // Android can turn the picture and hide the address bar by itself; an iPhone cannot, and gets the lying picture
+  if (!window.teethTouch || !/Android/.test(navigator.userAgent) || !document.documentElement.requestFullscreen) return;
+  try { document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation.lock('landscape')).catch(() => {}); } catch (e) {}
+}
+function begin() { want = true; wide(); $('go').style.display = 'none'; $('bar').style.display = 'block'; say('準備緊點心… Steaming…'); load().then(() => game.start({ args: ['--main-pack', 'index.pck'].concat(['--'], window.teethTouch ? ['phone'] : [], room ? ['connect=' + room] : []) })).then(() => { say('擺緊枱… Almost there…'); setTimeout(window.teethReady, 25000); }, fail); }
 $('go').onclick = begin;
 const miss = Engine.getMissingFeatures({ threads: false });
 if (miss.length || !('DecompressionStream' in window)) { $('go').style.display = 'none'; say('呢個瀏覽器太舊，請用新版 Chrome、Edge 或 Safari。 This browser is too old for the game.', true); }
